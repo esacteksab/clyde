@@ -7,3 +7,12 @@
       [env._.python.venv]
         create = true
         path   = ".venv"
+
+[tools]
+
+uv = "latest"
+golang = "1.27"
+nodejs = "24"
+python = "3.12"
+pnpm = "latest"
+npm = "latest"
