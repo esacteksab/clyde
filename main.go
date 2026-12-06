@@ -171,7 +171,7 @@ func getRepo(m Module) (r Repo) { //nolint:funlen
 		fmt.Printf("Rate limit: %d/%d, resets at %v\n",
 			rate.Remaining,
 			rate.Limit,
-			(rate.Reset.Time).Local().Format("2006-01-02-15:04:05"))
+			rate.Reset.Time.Local().Format("2006-01-02-15:04:05"))
 
 		// Check if rate limit is for authenticated or unauthenticated requests
 		if rate.Limit >= 5000 { //nolint:mnd
