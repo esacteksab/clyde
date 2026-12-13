@@ -4,9 +4,6 @@ set -euo pipefail
 
 readonly VERSION_INPUT="${1:-}"
 
-# Global initialization (Token managed internally; no longer leaks via set -x)
-HUB_TOKEN=""
-
 # Manage temporary files robustly, even if the script crashes or dies early.
 declare -a CLEANUP_FILES=()
 cleanup() {
