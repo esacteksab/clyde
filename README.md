@@ -8,84 +8,100 @@ _Right Turn Clyde!_
 
 ______________________________________________________________________
 
-Another experiment. My very naive attempt at detecting "hijacked" or "squatted" Go modules. Still a work in progress. Uses two metrics, the age of the repository and whether it's a fork. There is likely more nuance to suss out. Maybe number of stars, number of commits after it was forked. Maybe traversing the fork(s) to identify patterns? Probably rub some AI on it.
+Another experiment. My very naive attempt at detecting "hijacked" or "squatted" Go modules. Still a work in progress. For each module, it looks the repository up on GitHub, shows the facts (when it was created, last push, stars, whether it's archived, whether it's a fork and of what) and flags anything worth a second look. It doesn't score modules or decide what's safe. That part's up to you. There is likely more nuance to suss out. Maybe number of commits after it was forked. Maybe traversing the fork(s) to identify patterns? Probably rub some AI on it.
 
 I may take this a little further. I may never revisit this. But it's an itch I needed to scratch. Only time will tell.
+
+## Usage
+
+```sh
+# Check one or more repos
+go run main.go esacteksab/httpcache
+go run main.go google/go-github github.com/docker/docker
+
+# No repos: check every module in ./go.mod
+go run main.go
+
+# JSON, for piping into other tools
+go run main.go --json
+```
+
+Repos can be `owner/repo`, `github.com/owner/repo` or `https://github.com/owner/repo`. `--json` can go before or after them.
+
+Set `GITHUB_TOKEN` to get GitHub's authenticated rate limit (5,000 requests an hour instead of 60). Responses are cached in a `clyde` folder in your user cache directory (`~/.cache/clyde` on Linux, `~/Library/Caches/clyde` on macOS). Without a token, every lookup still counts against the 60, even when the response comes from the cache. GitHub only skips counting unchanged (`304 Not Modified`) responses for requests that carry a token.
+
+Token, cache and rate-limit messages go to stderr, so results on stdout stay clean. Add `2>/dev/null` to hide them.
+
+## Warnings
+
+| Code        | Means                                                                        |
+| ----------- | ---------------------------------------------------------------------------- |
+| `fork`      | The repo is a fork. Clyde names the repo it was forked from.                 |
+| `new`       | The repo was created less than 30 days ago.                                  |
+| `archived`  | The repo is archived.                                                        |
+| `moved`     | The module path redirects to a different `owner/repo` on GitHub.             |
+| `not_found` | GitHub returned 404. The repo was deleted, is private, or the path is wrong. |
+
+A warning means "take a look," not "this is malicious." `github.com/docker/docker` gets `moved` because Docker renamed the repo to `moby/moby`. Modules not hosted on GitHub are skipped.
 
 ### A little more scratching
 
 A Happy Module
 
 ```text
-🔑 Found GITHUB_TOKEN in environment.
-🔐 Using authenticated GitHub client
-✅ RESPONSE SERVED FROM CACHE
-⚠️ No Authorization header found!
-Rate limit: 4933/5000, resets at 2025-03-21-20:40:24
-✅ Using authenticated rate limits (5000+/hour)
-Module is: github.com/google/go-github
-🍰 Repo is not a fork
-Repo was created at: 2013-05-24
-Repo last updated at: 2025-03-21
-Module is 4319 days old.
-✨ Module has a score of: 0.00 out of 100.
+github.com/google/go-github
+  Repo:       google/go-github
+  Created:    2013-05-24 (4950 days ago)
+  Last push:  2026-12-11
+  Stars:      11360
+  Archived:   no
+  Fork:       no
+   No warnings
 
 B===================================================D
 ```
 
-A Less Happy Module
+A Forked Module
 
 ```text
-🔑 Found GITHUB_TOKEN in environment.
-🔐 Using authenticated GitHub client
-✅ RESPONSE SERVED FROM CACHE
-⚠️ No Authorization header found!
-Rate limit: 4933/5000, resets at 2025-03-21-20:40:24
-✅ Using authenticated rate limits (5000+/hour)
-Module is: github.com/launchdarkly/httpcache
-🍴 Repo is a fork
-Repo was created at: 2015-02-06
-Repo last updated at: 2024-12-09
-Module is 3697 days old.
-💩 Module has a score of: 50.00 out of 100.
+github.com/esacteksab/httpcache
+  Repo:       esacteksab/httpcache
+  Created:    2025-04-02 (620 days ago)
+  Last push:  2026-11-14
+  Stars:      0
+  Archived:   no
+  Fork:       yes, of bored-engineer/httpcache (originally gregjones/httpcache)
+   fork of bored-engineer/httpcache
 
 B===================================================D
 ```
 
-A Sad Module
+An Archived Module
 
 ```text
-🔑 Found GITHUB_TOKEN in environment.
-🔐 Using authenticated GitHub client
-✅ RESPONSE SERVED FROM CACHE
-⚠️ No Authorization header found!
-Rate limit: 5000/5000, resets at 2025-03-18-23:10:55
-✅ Using authenticated rate limits (5000+/hour)
-Module is 3694 days old.
-Module is: github.com/launchdarkly/httpcache
-Repo was created at: 2015-02-06
-🍴 Repo is a fork
-Repo last updated at: 2024-12-09
-💩 Module has a score of: 50.000000 out of 100.
+github.com/google/btree
+  Repo:       google/btree
+  Created:    2014-07-31 (4517 days ago)
+  Last push:  2024-08-21
+  Stars:      4160
+  Archived:   yes
+  Fork:       no
+   repository is archived
 
 B===================================================D
 ```
 
-A More Sad Module
+A Moved Module
 
 ```text
-🔑 Found GITHUB_TOKEN in environment.
-🔐 Using authenticated GitHub client
-✅ RESPONSE SERVED FROM CACHE
-⚠️ No Authorization header found!
-Rate limit: 5000/5000, resets at 2025-03-18-23:10:56
-✅ Using authenticated rate limits (5000+/hour)
-Module is 1 days old.
-Module is: github.com/esacteksab/sshalert
-Repo was created at: 2025-03-18
-🍴 Repo is a fork
-Repo last updated at: 2025-03-18
-⛔ Module has a score of: 101.670000 out of 100.
+github.com/docker/docker
+  Repo:       moby/moby
+  Created:    2013-01-18 (5076 days ago)
+  Last push:  2026-12-12
+  Stars:      72380
+  Archived:   no
+  Fork:       no
+   module path points to docker/docker, but GitHub redirects to moby/moby
 
 B===================================================D
 ```
@@ -93,12 +109,48 @@ B===================================================D
 A Module Not Hosted on GitHub
 
 ```text
+golang.org/x/mod
+   Skipped: not hosted on GitHub
 
-❓ Module golang.org/x/text not hosted on GitHub.
 B===================================================D
 ```
 
-Clearly I have some formatting to sort out with `float64`. This alone should further support not using this. Look who created it.
+The Same Moved Module, as JSON
+
+```json
+[
+  {
+    "module": "github.com/docker/docker",
+    "checked": true,
+    "facts": {
+      "repo": "moby/moby",
+      "url": "https://github.com/moby/moby",
+      "created_at": "2013-01-18T18:10:57Z",
+      "age_days": 5076,
+      "pushed_at": "2026-12-12T18:18:03Z",
+      "stars": 72380,
+      "archived": false,
+      "fork": false
+    },
+    "warnings": [
+      {
+        "code": "moved",
+        "message": "module path points to docker/docker, but GitHub redirects to moby/moby"
+      }
+    ]
+  }
+]
+```
+
+List only the modules with warnings:
+
+```sh
+go run main.go --json 2>/dev/null | jq -r '.[] | select(.warnings | length > 0) | "\(.module): \(.warnings | map(.code) | join(", "))"'
+```
+
+```text
+github.com/docker/docker: moved
+```
 
 See the [CHANGELOG](./CHANGELOG.md) for additional details.
 
