@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/esacteksab/httpcache v0.6.1
 	github.com/google/go-github v17.0.0+incompatible
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 	golang.org/x/oauth2 v0.38.0
 //github.com/esacteksab/sausage-factory v0.0.1 //  Not fake repo. for testing purposes only
 //github.com/esacteksab/sshalert v0.0.1 // another fork'd repo for testing purposes only
